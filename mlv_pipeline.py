@@ -20,7 +20,7 @@ GetConSeg, fitLineSegments, smoothdata, renderLinedrawing), the missing
 pieces are ported here directly from the MATLAB sources in
 bwlabToronto/MLV_toolbox.
 
-Author: built for Dr. Hadar Karmazyn-Raz's P429 class demo.
+Author: built for Dr. Hadar Karmazyn-Raz's class demo.
 """
 
 import numpy as np

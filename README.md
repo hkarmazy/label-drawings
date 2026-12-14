@@ -1,4 +1,4 @@
-# P429 Class Demo Kit — Ontological Categories × Visual Properties
+# Label Drawings Class Demo Kit — Ontological Categories × Visual Properties
 
 **Use it online:** https://hkarmazy.github.io/label-drawings/
 (student app, teacher dashboard, and a demo dashboard with simulated data).
