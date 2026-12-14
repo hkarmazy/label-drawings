@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P429 · Drawing Submission</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{
+    color-scheme: light;
+    --surface:#fcfcfb; --page:#f9f9f7; --ink:#0b0b0b; --ink2:#52514e;
+    --muted:#898781; --grid:#e1e0d9; --line:#c3c2b7;
+    --blue:#2a78d6; --orange:#eb6834; --aqua:#1baf7a; --red:#e34948;
+    --border:rgba(11,11,11,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+       background:var(--page);color:var(--ink);font-size:15px;line-height:1.45}
+  header{background:var(--surface);border-bottom:1px solid var(--grid);
+         padding:18px 28px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  header h1{font-size:19px;margin:0}
+  header .sub{color:var(--muted);font-size:13px}
+  main{max-width:1180px;margin:0 auto;padding:22px 28px 90px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+        padding:18px 20px;margin-bottom:18px}
+  label.fld{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:4px;font-weight:600}
+  input[type=text]{font:inherit;padding:7px 10px;border:1px solid var(--line);
+        border-radius:7px;background:#fff;width:100%;max-width:340px}
+  input[type=text]:focus{outline:2px solid var(--blue);outline-offset:0;border-color:var(--blue)}
+  .drop{border:2px dashed var(--line);border-radius:10px;padding:34px;text-align:center;
+        color:var(--ink2);cursor:pointer;transition:.15s}
+  .drop.on,.drop:hover{border-color:var(--blue);background:#f0f6fd}
+  .drop input{display:none}
+  .btn{font:inherit;font-weight:600;padding:9px 18px;border-radius:8px;border:1px solid var(--line);
+       background:#fff;color:var(--ink);cursor:pointer}
+  .btn:hover{border-color:var(--ink2)}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn.primary:hover{filter:brightness(.94)}
+  .btn.primary:disabled{background:var(--line);border-color:var(--line);cursor:not-allowed}
+  .btn.ghost{border:none;background:none;color:var(--ink2);padding:6px 8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+  .obj{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px}
+  .obj.skip{opacity:.45}
+  .obj .canv{position:relative;background:#f5f4ef;border-radius:6px;overflow:hidden;
+             touch-action:none;user-select:none}
+  .obj canvas{display:block;width:100%;height:auto}
+  .obj .meta{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+  .chip{display:inline-block;font-size:12px;background:#eef4fc;color:var(--blue);
+        border:1px solid #cfe0f6;border-radius:20px;padding:1px 10px;margin-left:8px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{font:inherit;font-size:13px;padding:6px 12px;border:none;background:#fff;
+              color:var(--ink2);cursor:pointer}
+  .seg button.sel{background:var(--ink);color:#fff}
+  .rowflex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .tag{font-size:11.5px;color:var(--muted)}
+  .warn{color:var(--red);font-size:12.5px;font-weight:600}
+  footer{position:fixed;left:0;right:0;bottom:0;background:var(--surface);
+         border-top:1px solid var(--grid);padding:12px 28px;display:flex;
+         align-items:center;gap:18px;flex-wrap:wrap}
+  .count{font-weight:700}
+  .help{font-size:12.5px;color:var(--muted);max-width:640px}
+  .crop-hint{font-size:11.5px;color:var(--muted);margin-top:4px}
+  h2{font-size:15.5px;margin:.2em 0 .6em}
+  .steps{color:var(--ink2);font-size:13.5px;margin:0;padding-left:20px}
+  .steps li{margin-bottom:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>P429 · Object Drawing Submission</h1>
+  <span class="sub">Upload your scanned forms → check each drawing → label &amp; categorize → export your bundle file</span>
+</header>
+<main>
+  <div class="card">
+    <ol class="steps">
+      <li>Enter your name</li>
+      <li>Upload your scanned form pages (PDF, PNG, or JPEG)</li>
+      <li>For each drawing: adjust the crop box if needed, type the <b>English label</b>, choose its two categories</li>
+      <li>Export &amp; submit the downloaded file to your instructor</li>
+    </ol>
+  </div>
+
+  <div class="card rowflex">
+    <div>
+      <label class="fld" for="stu">Your name</label>
+      <input id="stu" type="text" placeholder="e.g., Jordan Lee" autocomplete="name">
+    </div>
+  </div>
+
+  <div class="card">
+    <label class="drop" id="drop">
+      <input id="file" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,image/png,image/jpeg,application/pdf">
+      <div><b>Click to choose files</b> or drag &amp; drop here<br>
+      <span class="tag">Scanned form pages · PDF, PNG, or JPEG · each page is split into its 4 boxes automatically</span></div>
+    </label>
+    <div id="loadmsg" class="tag" style="margin-top:8px"></div>
+  </div>
+
+  <div id="objgrid" class="grid"></div>
+</main>
+
+<footer>
+  <span class="count" id="count">0 objects ready</span>
+  <span id="valmsg" class="warn"></span>
+  <span style="flex:1"></span>
+  <button class="btn primary" id="exportBtn" disabled>Export bundle file</button>
+</footer>
+
+<script>
+'use strict';
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc =
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const MAX_OBJECTS = 50;
+const objects = [];              // {srcCanvas, crop:{x,y,w,h}, label, manmade, living, skip, el}
+
+/* ---------- label normalization (mirrors process_bundles.py) ---------- */
+const ARTICLES = new Set(['a','an','the','my','his','her','our']);
+const SYNONYMS = {bicycle:'bike', television:'tv', automobile:'car',
+                  aeroplane:'airplane', plane:'airplane', puppy:'dog',
+                  kitty:'cat', kitten:'cat', sofa:'couch'};
+function normalizeLabel(raw){
+  let s = (raw||'').trim().toLowerCase()
+          .replace(/[^\w\s'-]/g,'').replace(/\s+/g,' ').trim();
+  let w = s.split(' ');
+  while (w.length>1 && ARTICLES.has(w[0])) w = w.slice(1);
+  s = w.join(' ');
+  return SYNONYMS[s] || s;
+}
+
+/* ---------- file ingest ---------- */
+const drop = document.getElementById('drop'), fileInp = document.getElementById('file');
+const loadmsg = document.getElementById('loadmsg');
+drop.addEventListener('dragover', e=>{e.preventDefault();drop.classList.add('on')});
+drop.addEventListener('dragleave', ()=>drop.classList.remove('on'));
+drop.addEventListener('drop', e=>{e.preventDefault();drop.classList.remove('on');
+                                  handleFiles(e.dataTransfer.files)});
+fileInp.addEventListener('change', ()=>handleFiles(fileInp.files));
+
+async function handleFiles(files){
+  for (const f of files){
+    loadmsg.textContent = 'Reading ' + f.name + ' …';
+    try{
+      if (f.type==='application/pdf' || /\.pdf$/i.test(f.name)){
+        if (!window.pdfjsLib) throw new Error('PDF support needs an internet connection (or upload PNG/JPEG scans instead)');
+        await ingestPdf(f);
+      }
+      else await ingestImage(f);
+    }catch(err){ loadmsg.textContent = 'Could not read '+f.name+': '+err.message; return; }
+  }
+  loadmsg.textContent = '';
+  fileInp.value = '';
+  refreshFooter();
+}
+
+async function ingestPdf(file){
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({data:buf}).promise;
+  for (let p=1;p<=pdf.numPages;p++){
+    const page = await pdf.getPage(p);
+    const vp = page.getViewport({scale: 2.0});
+    const c = document.createElement('canvas');
+    c.width = vp.width; c.height = vp.height;
+    await page.render({canvasContext: c.getContext('2d'), viewport: vp}).promise;
+    splitPage(c);
+  }
+}
+
+async function ingestImage(file){
+  const url = URL.createObjectURL(file);
+  const img = await new Promise((res,rej)=>{
+    const im = new Image();
+    im.onload = ()=>res(im); im.onerror = ()=>rej(new Error('bad image'));
+    im.src = url;
+  });
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  c.getContext('2d').drawImage(img,0,0);
+  URL.revokeObjectURL(url);
+  splitPage(c);
+}
+
+/* split a page canvas into 4 quadrant canvases (3% outer margin) */
+function splitPage(page){
+  const m = 0.03, W = page.width, H = page.height;
+  const x0 = W*m, y0 = H*m, w = W*(1-2*m), h = H*(1-2*m);
+  for (let r=0;r<2;r++) for (let col=0;col<2;col++){
+    if (objects.length >= MAX_OBJECTS){ loadmsg.textContent='Limit of '+MAX_OBJECTS+' objects reached.'; return; }
+    const q = document.createElement('canvas');
+    q.width = Math.floor(w/2); q.height = Math.floor(h/2);
+    q.getContext('2d').drawImage(page, x0+col*w/2, y0+r*h/2, w/2, h/2,
+                                 0,0,q.width,q.height);
+    addObject(q);
+  }
+}
+
+/* ---------- object cards ---------- */
+const grid = document.getElementById('objgrid');
+
+function addObject(srcCanvas){
+  // default crop: full width, top 73% (label strip excluded)
+  const crop = {x:0.02, y:0.02, w:0.96, h:0.71};
+  const o = {srcCanvas, crop, label:'', manmade:null, living:null, skip:false};
+  objects.push(o);
+
+  const el = document.createElement('div'); el.className='obj'; o.el = el;
+  const n = objects.length;
+  el.innerHTML = `
+    <div class="rowflex" style="justify-content:space-between">
+      <b style="font-size:13px">Drawing ${n}</b>
+      <button class="btn ghost" data-skip>Mark empty</button>
+    </div>
+    <div class="canv"><canvas></canvas></div>
+    <div class="crop-hint">Blue box = what gets analyzed. Drag inside to move it; drag corners to resize. Keep only the drawing inside — not the label, the printed number, or the box edges.</div>
+    <div class="meta">
+      <div>
+        <label class="fld">Object label (English)</label>
+        <input type="text" data-label placeholder="e.g., ball" maxlength="40">
+        <span class="chip" data-chip style="display:none"></span>
+      </div>
+      <div class="rowflex">
+        <span class="tag">Origin:</span>
+        <span class="seg" data-man>
+          <button data-v="1">man-made</button><button data-v="0">natural</button>
+        </span>
+        <span class="tag">Animacy:</span>
+        <span class="seg" data-liv>
+          <button data-v="1">living</button><button data-v="0">non-living</button>
+        </span>
+      </div>
+    </div>`;
+  grid.appendChild(el);
+
+  const canvas = el.querySelector('canvas');
+  drawCard(o, canvas);
+  attachCropEditor(o, canvas, el.querySelector('.canv'));
+
+  el.querySelector('[data-skip]').addEventListener('click', ev=>{
+    o.skip = !o.skip;
+    el.classList.toggle('skip', o.skip);
+    ev.target.textContent = o.skip ? 'Include' : 'Mark empty';
+    refreshFooter();
+  });
+  const lab = el.querySelector('[data-label]'), chip = el.querySelector('[data-chip]');
+  lab.addEventListener('input', ()=>{
+    o.label = lab.value;
+    const norm = normalizeLabel(lab.value);
+    if (norm && norm !== lab.value.trim().toLowerCase()){
+      chip.style.display=''; chip.textContent = 'saved as: ' + norm;
+    } else if (norm){ chip.style.display=''; chip.textContent = '✓ ' + norm; }
+    else chip.style.display='none';
+    refreshFooter();
+  });
+  for (const [attr,key] of [['data-man','manmade'],['data-liv','living']]){
+    const seg = el.querySelector('['+attr+']');
+    seg.querySelectorAll('button').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        o[key] = b.dataset.v === '1';
+        seg.querySelectorAll('button').forEach(x=>x.classList.toggle('sel', x===b));
+        refreshFooter();
+      });
+    });
+  }
+  refreshFooter();
+}
+
+function drawCard(o, canvas){
+  const s = o.srcCanvas, maxW = 560;
+  const sc = Math.min(1, maxW/s.width);
+  canvas.width = Math.round(s.width*sc); canvas.height = Math.round(s.height*sc);
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(s, 0,0, canvas.width, canvas.height);
+  // dim outside crop
+  const c = o.crop, X=c.x*canvas.width, Y=c.y*canvas.height,
+        Wd=c.w*canvas.width, Hd=c.h*canvas.height;
+  ctx.fillStyle='rgba(252,252,251,0.72)';
+  ctx.fillRect(0,0,canvas.width,Y);
+  ctx.fillRect(0,Y+Hd,canvas.width,canvas.height-Y-Hd);
+  ctx.fillRect(0,Y,X,Hd); ctx.fillRect(X+Wd,Y,canvas.width-X-Wd,Hd);
+  ctx.strokeStyle='#2a78d6'; ctx.lineWidth=2;
+  ctx.strokeRect(X,Y,Wd,Hd);
+  ctx.fillStyle='#2a78d6';
+  for (const [hx,hy] of [[X,Y],[X+Wd,Y],[X,Y+Hd],[X+Wd,Y+Hd]])
+    ctx.fillRect(hx-5,hy-5,10,10);
+}
+
+function attachCropEditor(o, canvas, wrap){
+  let mode = null, start = null, c0 = null;
+  const pos = ev=>{
+    const r = canvas.getBoundingClientRect();
+    const p = ev.touches ? ev.touches[0] : ev;
+    return {x:(p.clientX-r.left)/r.width, y:(p.clientY-r.top)/r.height};
+  };
+  const near = (p,x,y)=>Math.abs(p.x-x)<0.05 && Math.abs(p.y-y)<0.07;
+  const down = ev=>{
+    const p = pos(ev), c = o.crop;
+    const corners = [['nw',c.x,c.y],['ne',c.x+c.w,c.y],['sw',c.x,c.y+c.h],['se',c.x+c.w,c.y+c.h]];
+    mode = null;
+    for (const [m,x,y] of corners) if (near(p,x,y)) mode = m;
+    if (!mode && p.x>c.x && p.x<c.x+c.w && p.y>c.y && p.y<c.y+c.h) mode='move';
+    if (!mode) return;
+    start = p; c0 = {...c};
+    ev.preventDefault();
+  };
+  const move = ev=>{
+    if (!mode) return;
+    const p = pos(ev), dx = p.x-start.x, dy = p.y-start.y, c = o.crop;
+    const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+    if (mode==='move'){
+      c.x = clamp(c0.x+dx, 0, 1-c0.w); c.y = clamp(c0.y+dy, 0, 1-c0.h);
+    } else {
+      let x1=c0.x, y1=c0.y, x2=c0.x+c0.w, y2=c0.y+c0.h;
+      if (mode.includes('w')) x1 = clamp(c0.x+dx, 0, x2-0.08);
+      if (mode.includes('e')) x2 = clamp(c0.x+c0.w+dx, x1+0.08, 1);
+      if (mode.includes('n')) y1 = clamp(c0.y+dy, 0, y2-0.08);
+      if (mode.includes('s')) y2 = clamp(c0.y+c0.h+dy, y1+0.08, 1);
+      c.x=x1; c.y=y1; c.w=x2-x1; c.h=y2-y1;
+    }
+    drawCard(o, canvas);
+    ev.preventDefault();
+  };
+  const up = ()=>{mode=null};
+  wrap.addEventListener('pointerdown', down);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+}
+
+/* ---------- validation + export ---------- */
+const countEl = document.getElementById('count'), valEl = document.getElementById('valmsg');
+const exportBtn = document.getElementById('exportBtn');
+
+function activeObjects(){ return objects.filter(o=>!o.skip); }
+function refreshFooter(){
+  const act = activeObjects();
+  const ready = act.filter(o=>normalizeLabel(o.label) && o.manmade!==null && o.living!==null);
+  countEl.textContent = `${ready.length} of ${act.length} objects ready` +
+                        (objects.length? ` · ${objects.length} boxes loaded`:'');
+  let msg = '';
+  if (act.length && ready.length < act.length)
+    msg = `${act.length-ready.length} drawing(s) still need a label or categories (or mark them empty).`;
+  if (!document.getElementById('stu').value.trim() && act.length)
+    msg = 'Enter your name above. ' + msg;
+  valEl.textContent = msg;
+  exportBtn.disabled = !(act.length && ready.length===act.length &&
+                         document.getElementById('stu').value.trim());
+}
+document.getElementById('stu').addEventListener('input', refreshFooter);
+
+exportBtn.addEventListener('click', ()=>{
+  const student = document.getElementById('stu').value.trim();
+  const out = [];
+  activeObjects().forEach((o,i)=>{
+    // export the crop at source resolution
+    const s = o.srcCanvas, c = o.crop;
+    const cw = Math.max(8, Math.round(c.w*s.width)),
+          ch = Math.max(8, Math.round(c.h*s.height));
+    const cc = document.createElement('canvas');
+    cc.width = cw; cc.height = ch;
+    cc.getContext('2d').drawImage(s, c.x*s.width, c.y*s.height, cw, ch, 0,0,cw,ch);
+    out.push({
+      id: i+1,
+      label: normalizeLabel(o.label),
+      label_raw: o.label.trim(),
+      manmade: o.manmade, living: o.living,
+      image: cc.toDataURL('image/png'),
+    });
+  });
+  const bundle = {student, created: new Date().toISOString().slice(0,10), objects: out};
+  const blob = new Blob([JSON.stringify(bundle)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'bundle_' + student.toLowerCase().replace(/[^a-z0-9]+/g,'_') + '.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+});
+</script>
+</body>
+</html>

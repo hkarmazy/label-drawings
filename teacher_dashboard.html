@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P429 · Ontological–Visual Link Dashboard</title>
+<style>
+  :root{
+    color-scheme: light;
+    --surface:#fcfcfb; --page:#f9f9f7; --ink:#0b0b0b; --ink2:#52514e;
+    --muted:#898781; --grid:#e1e0d9; --line:#c3c2b7; --border:rgba(11,11,11,.10);
+    --blue:#2a78d6; --orange:#eb6834; --aqua:#1baf7a; --yellow:#eda100; --red:#e34948;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+       background:var(--page);color:var(--ink);font-size:15px;line-height:1.45}
+  header{background:var(--surface);border-bottom:1px solid var(--grid);
+         padding:16px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{font-size:19px;margin:0}
+  header .meta{color:var(--muted);font-size:13px}
+  main{max-width:1280px;margin:0 auto;padding:20px 28px 60px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+        padding:18px 20px;margin-bottom:18px}
+  .tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+  .tabs button{font:inherit;font-weight:600;font-size:14px;padding:9px 16px;
+        border-radius:8px;border:1px solid var(--line);background:#fff;
+        color:var(--ink2);cursor:pointer}
+  .tabs button.sel{background:var(--ink);border-color:var(--ink);color:#fff}
+  h2{font-size:16.5px;margin:.1em 0 .35em}
+  h3{font-size:14px;margin:1em 0 .4em;color:var(--ink2)}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+  .btn{font:inherit;font-weight:600;padding:8px 15px;border-radius:8px;
+       border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+  .btn:hover{border-color:var(--ink2)}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn.small{padding:4px 10px;font-size:12.5px;font-weight:500}
+  svg text{font-family:inherit}
+  .tooltip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;
+           font-size:12.5px;padding:5px 9px;border-radius:6px;z-index:50;display:none;
+           max-width:260px}
+  .legend{display:flex;gap:16px;align-items:center;font-size:12.5px;color:var(--ink2);
+          margin:4px 0 8px}
+  .legend .sw{display:inline-block;width:11px;height:11px;border-radius:3px;
+              margin-right:5px;vertical-align:-1px}
+  .panelimg{width:100%;border:1px solid var(--grid);border-radius:8px;margin:6px 0;display:block}
+  .exgrid{display:grid;grid-template-columns:1fr;gap:4px}
+  .flex{display:flex;gap:18px;flex-wrap:wrap}
+  .flex>*{flex:1;min-width:270px}
+  .mergebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .labchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);
+           border-radius:18px;padding:3px 12px;font-size:13px;cursor:pointer;background:#fff}
+  .labchip.sel{background:#eef4fc;border-color:var(--blue);color:var(--blue);font-weight:600}
+  .chipwrap{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+  .bigline{font-size:13px;color:var(--ink2)}
+  .enlarge{display:flex;gap:16px;align-items:flex-start;background:#f4f7fb;
+           border:1px solid #cfe0f6;border-radius:10px;padding:14px 18px;margin-top:12px}
+  .enlarge .lab{font-size:34px;font-weight:800;color:var(--blue)}
+  .enlarge img{height:86px;border:1px solid var(--grid);border-radius:6px;background:#fff}
+  .statrow{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+        padding:10px 18px}
+  .stat .v{font-size:24px;font-weight:750}
+  .stat .k{font-size:12px;color:var(--muted)}
+  #loader{border:2px dashed var(--line);border-radius:10px;padding:40px;text-align:center;
+          color:var(--ink2);cursor:pointer}
+  #loader:hover{border-color:var(--blue);background:#f0f6fd}
+  #loader input{display:none}
+  table.dt{border-collapse:collapse;font-size:12.5px;width:100%}
+  table.dt th,table.dt td{border-bottom:1px solid var(--grid);padding:4px 8px;text-align:left}
+  table.dt th{color:var(--muted);font-weight:600}
+  details summary{cursor:pointer;color:var(--ink2);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>P429 · Objects: Ontological Categories × Visual Properties</h1>
+  <span class="meta" id="metaline"></span>
+  <span style="flex:1"></span>
+  <button class="btn small" id="reloadBtn" style="display:none">Load different dataset</button>
+</header>
+<main>
+  <div class="card" id="loadcard">
+    <label id="loader">
+      <input type="file" id="dsfile" accept=".json,application/json">
+      <b>Click to load the class dataset</b><br>
+      <span style="font-size:13px;color:var(--muted)">dataset .json produced by process_bundles.py</span>
+    </label>
+  </div>
+  <div id="app" style="display:none">
+    <div class="statrow" id="stats"></div>
+    <div class="tabs" id="tabs">
+      <button data-t="1" class="sel">Step 1 · Labels</button>
+      <button data-t="2">Step 2 · Visual properties</button>
+      <button data-t="3">Step 3 · The link</button>
+    </div>
+    <div id="view"></div>
+  </div>
+</main>
+<div class="tooltip" id="tip"></div>
+
+<script>
+'use strict';
+/* EMBEDDED_DATA_SLOT */
+const EMBEDDED = null;
+
+let DATA = null;          // loaded dataset
+let mergeMap = {};        // label -> merged label (interactive normalization)
+let tab = '1';
+let enlarged = null;      // label clicked for enlargement (step 1)
+let pinnedBar = null;     // bar clicked to show raw count
+
+const tip = document.getElementById('tip');
+const fmt = (v,d=2)=>(+v).toFixed(d);
+
+/* ---------------- data access with merges applied ---------------- */
+function lbl(r){ return mergeMap[r.label] || r.label; }
+function labelFreq(){
+  const m = new Map();
+  for (const r of DATA.records){
+    const L = lbl(r);
+    if (!m.has(L)) m.set(L, new Set());
+    m.get(L).add(r.student);
+  }
+  return [...m.entries()].map(([label, s])=>({label, count:s.size}))
+         .sort((a,b)=>b.count-a.count || a.label.localeCompare(b.label));
+}
+function groupsOf(r){ return {origin: r.manmade?'man-made':'natural',
+                              animacy: r.living?'living':'non-living'}; }
+
+/* ---------------- loading ---------------- */
+function boot(ds){
+  DATA = ds;
+  document.getElementById('loadcard').style.display='none';
+  document.getElementById('app').style.display='';
+  document.getElementById('reloadBtn').style.display='';
+  document.getElementById('metaline').textContent =
+    `${ds.meta.n_students} students · ${ds.meta.n_drawings} drawings · generated ${ds.meta.generated}`;
+  render();
+}
+document.getElementById('dsfile').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if (!f) return;
+  boot(JSON.parse(await f.text()));
+});
+document.getElementById('reloadBtn').addEventListener('click', ()=>location.reload());
+
+document.getElementById('tabs').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if (!b) return;
+  tab = b.dataset.t;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('sel', x===b));
+  render();
+});
+
+/* ---------------- tooltip helpers ---------------- */
+function showTip(ev, html){
+  tip.innerHTML = html; tip.style.display='block';
+  tip.style.left = Math.min(innerWidth-260, ev.clientX+14)+'px';
+  tip.style.top = (ev.clientY+12)+'px';
+}
+function hideTip(){ tip.style.display='none'; }
+
+/* ---------------- SVG chart builders ---------------- */
+const NS='http://www.w3.org/2000/svg';
+function el(tag, attrs, parent){
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+
+/* Step 1: rank-ordered frequency bar chart */
+function freqChart(container){
+  const data = labelFreq();
+  const W = Math.max(640, Math.min(1180, data.length*64+90)), H = 380;
+  const m = {l:52, r:14, t:16, b:86};
+  const iw = W-m.l-m.r, ih = H-m.t-m.b;
+  const ymax = Math.max(...data.map(d=>d.count));
+  const yTicks = ymax<=10 ? ymax : Math.ceil(ymax/5);
+  const bw = Math.min(46, iw/data.length*0.8);
+  const svg = el('svg', {viewBox:`0 0 ${W} ${H}`, width:'100%'}, container);
+  // gridlines + y axis
+  for (let t=0;t<=ymax;t+=Math.max(1, Math.round(ymax/6))){
+    const y = m.t+ih-(t/ymax)*ih;
+    el('line',{x1:m.l,x2:W-m.r,y1:y,y2:y,stroke:'#e1e0d9','stroke-width':1},svg);
+    const tx = el('text',{x:m.l-8,y:y+4,'text-anchor':'end','font-size':11,fill:'#898781'},svg);
+    tx.textContent = t;
+  }
+  const ylab = el('text',{x:14,y:m.t+ih/2,'font-size':12,fill:'#52514e',
+    transform:`rotate(-90 14 ${m.t+ih/2})`,'text-anchor':'middle'},svg);
+  ylab.textContent = '# students who provided the label';
+  el('line',{x1:m.l,x2:W-m.r,y1:m.t+ih,y2:m.t+ih,stroke:'#c3c2b7','stroke-width':1},svg);
+
+  data.forEach((d,i)=>{
+    const x = m.l + (i+0.5)*(iw/data.length) - bw/2;
+    const h = (d.count/ymax)*ih, y = m.t+ih-h;
+    const g = el('g',{},svg);
+    const r = el('rect',{x,y,width:bw,height:h,rx:4,fill:'#2a78d6',cursor:'pointer'},g);
+    if (pinnedBar===d.label){
+      r.setAttribute('fill','#1c5cab');
+      const t2 = el('text',{x:x+bw/2,y:y-7,'text-anchor':'middle','font-size':13,
+                            'font-weight':700,fill:'#0b0b0b'},g);
+      t2.textContent = d.count;
+    }
+    r.addEventListener('mousemove', ev=>showTip(ev,
+      `<b>${d.label}</b><br>${d.count} student${d.count>1?'s':''} · click bar to pin count`));
+    r.addEventListener('mouseleave', hideTip);
+    r.addEventListener('click', ()=>{pinnedBar = pinnedBar===d.label?null:d.label; render();});
+    // x label (click to enlarge)
+    const isBig = enlarged===d.label;
+    const t3 = el('text',{x:x+bw/2, y:m.t+ih+16, 'text-anchor':'end','font-size':isBig?15:11.5,
+      'font-weight':isBig?800:500, fill:isBig?'#2a78d6':'#52514e', cursor:'pointer',
+      transform:`rotate(-38 ${x+bw/2} ${m.t+ih+16})`},svg);
+    t3.textContent = d.label;
+    t3.addEventListener('click', ()=>{enlarged = enlarged===d.label?null:d.label; render();});
+    t3.addEventListener('mousemove', ev=>showTip(ev,`click label to enlarge`));
+    t3.addEventListener('mouseleave', hideTip);
+  });
+}
+
+/* generic z-score histogram (optionally grouped) */
+function zHist(container, key, title, groups){
+  // groups: null => single distribution; else [{name,color,filter}]
+  const vals = DATA.records.map(r=>({v:r.z[key], r}));
+  const lo = Math.min(-2.8, ...vals.map(d=>d.v)), hi = Math.max(2.8, ...vals.map(d=>d.v));
+  const nb = 15, binw = (hi-lo)/nb;
+  const W = 300, H = 190, m = {l:34,r:8,t:24,b:30};
+  const iw = W-m.l-m.r, ih = H-m.t-m.b;
+  const svg = el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%'},container);
+  const tt = el('text',{x:m.l+iw/2,y:13,'text-anchor':'middle','font-size':11.5,
+                        'font-weight':700,fill:'#0b0b0b'},svg);
+  tt.textContent = title;
+  const gs = groups || [{name:'all', color:'#2a78d6', filter:()=>true}];
+  const hists = gs.map(g=>{
+    const h = new Array(nb).fill(0);
+    for (const d of vals) if (g.filter(d.r))
+      h[Math.min(nb-1, Math.floor((d.v-lo)/binw))]++;
+    return h;
+  });
+  const ymax = Math.max(1, ...hists.flat());
+  el('line',{x1:m.l,x2:W-m.r,y1:m.t+ih,y2:m.t+ih,stroke:'#c3c2b7'},svg);
+  // zero line
+  const zx = m.l + ((0-lo)/(hi-lo))*iw;
+  el('line',{x1:zx,x2:zx,y1:m.t,y2:m.t+ih,stroke:'#e1e0d9','stroke-dasharray':'3 3'},svg);
+  hists.forEach((h,gi)=>{
+    h.forEach((c,b)=>{
+      if (!c) return;
+      const x = m.l + b*(iw/nb), bh = (c/ymax)*ih;
+      const r = el('rect',{x:x+1, y:m.t+ih-bh, width:iw/nb-2, height:bh, rx:2,
+        fill:gs[gi].color, 'fill-opacity':groups?0.62:0.9},svg);
+      r.addEventListener('mousemove', ev=>showTip(ev,
+        `<b>${gs[gi].name}</b><br>z ∈ [${fmt(lo+b*binw,1)}, ${fmt(lo+(b+1)*binw,1)}): ${c} drawing${c>1?'s':''}`));
+      r.addEventListener('mouseleave', hideTip);
+    });
+  });
+  [[lo,'left'],[0,'middle'],[hi,'right']].forEach(([v])=>{
+    const x = m.l + ((v-lo)/(hi-lo))*iw;
+    const t2 = el('text',{x, y:H-14, 'text-anchor':'middle','font-size':10,fill:'#898781'},svg);
+    t2.textContent = fmt(v,1);
+  });
+  const xl = el('text',{x:m.l+iw/2,y:H-2,'text-anchor':'middle','font-size':10,fill:'#898781'},svg);
+  xl.textContent = 'z-score (class dataset)';
+}
+
+/* group mean bars with direct labels (step 3 summary) */
+function groupMeans(container, key, title, groups){
+  const W=300,H=120,m={l:96,r:44,t:24,b:8}; const iw=W-m.l-m.r;
+  const svg = el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%'},container);
+  const tt = el('text',{x:m.l+iw/2,y:13,'text-anchor':'middle','font-size':11.5,
+                        'font-weight':700,fill:'#0b0b0b'},svg);
+  tt.textContent = title;
+  const lo=-1.2, hi=1.2;
+  const x0 = m.l + ((0-lo)/(hi-lo))*iw;
+  groups.forEach((g,i)=>{
+    const rs = DATA.records.filter(g.filter);
+    const mean = rs.length? rs.reduce((a,r)=>a+r.z[key],0)/rs.length : 0;
+    const y = m.t + 10 + i*26;
+    const xm = m.l + ((Math.max(lo,Math.min(hi,mean))-lo)/(hi-lo))*iw;
+    const nm = el('text',{x:m.l-6,y:y+11,'text-anchor':'end','font-size':11,fill:'#52514e'},svg);
+    nm.textContent = g.name;
+    const bar = el('rect',{x:Math.min(x0,xm), y:y+2, width:Math.max(2,Math.abs(xm-x0)),
+      height:14, rx:4, fill:g.color},svg);
+    bar.addEventListener('mousemove',ev=>showTip(ev,
+      `<b>${g.name}</b><br>mean z = ${fmt(mean)} · n = ${rs.length}`));
+    bar.addEventListener('mouseleave',hideTip);
+    const vt = el('text',{x:(xm>=x0? xm+5 : xm-5), y:y+13,
+      'text-anchor':(xm>=x0?'start':'end'),'font-size':10.5,'font-weight':700,fill:'#0b0b0b'},svg);
+    vt.textContent = fmt(mean);
+  });
+  el('line',{x1:x0,x2:x0,y1:m.t+4,y2:H-6,stroke:'#c3c2b7'},svg);
+}
+
+/* ---------------- views ---------------- */
+const PROPS = [
+  ['avg_mirror',    'Avg. medial-axis symmetry'],
+  ['avg_curvature', 'Avg. curvature'],
+  ['avg_length',    'Avg. line length'],
+  ['prop_cardinal', 'Prop. cardinal edges'],
+];
+const G_ORIGIN = [
+  {name:'man-made', color:'#eb6834', filter:r=>r.manmade},
+  {name:'natural',  color:'#1baf7a', filter:r=>!r.manmade},
+];
+const G_ANIM = [
+  {name:'living',     color:'#2a78d6', filter:r=>r.living},
+  {name:'non-living', color:'#eda100', filter:r=>!r.living},
+];
+
+function render(){
+  // header stats
+  const freq = labelFreq();
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="v">${DATA.meta.n_students}</div><div class="k">students</div></div>
+    <div class="stat"><div class="v">${DATA.records.length}</div><div class="k">label–drawing pairs</div></div>
+    <div class="stat"><div class="v">${freq.length}</div><div class="k">unique labels</div></div>
+    <div class="stat"><div class="v">${DATA.records.filter(r=>r.manmade).length} / ${DATA.records.filter(r=>!r.manmade).length}</div><div class="k">man-made / natural</div></div>
+    <div class="stat"><div class="v">${DATA.records.filter(r=>r.living).length} / ${DATA.records.filter(r=>!r.living).length}</div><div class="k">living / non-living</div></div>`;
+  const v = document.getElementById('view');
+  v.innerHTML = '';
+  if (tab==='1') step1(v);
+  else if (tab==='2') step2(v);
+  else step3(v);
+}
+
+function step1(v){
+  const card = document.createElement('div'); card.className='card'; v.appendChild(card);
+  card.innerHTML = `<h2>Label frequency distribution</h2>
+    <div class="sub">Most frequent label on the left, rarest on the right.
+    Click a <b>bar</b> to pin its raw count · click a <b>label</b> to enlarge it.</div>`;
+  const wrap = document.createElement('div'); card.appendChild(wrap);
+  freqChart(wrap);
+
+  if (enlarged){
+    const rs = DATA.records.filter(r=>lbl(r)===enlarged);
+    const students = new Set(rs.map(r=>r.student));
+    const box = document.createElement('div'); box.className='enlarge'; card.appendChild(box);
+    box.innerHTML = `<div><div class="lab">${enlarged}</div>
+      <div class="bigline">${students.size} student(s) · ${rs.length} drawing(s) ·
+      ${rs[0]?(rs[0].manmade?'man-made':'natural'):''} · ${rs[0]?(rs[0].living?'living':'non-living'):''}</div></div>`;
+    const imgs = document.createElement('div');
+    imgs.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+    rs.slice(0,8).forEach(r=>{
+      const im = new Image(); im.src='data:image/png;base64,'+r.thumb;
+      im.title = r.student; imgs.appendChild(im);
+    });
+    box.appendChild(imgs);
+  }
+
+  // merge tool (interactive label normalization)
+  const mcard = document.createElement('div'); mcard.className='card'; v.appendChild(mcard);
+  mcard.innerHTML = `<h2>Label normalization &amp; merging</h2>
+    <div class="sub">Spelling variants were already normalized automatically (case, articles,
+    punctuation, common synonyms). Select two or more labels below that mean the same object
+    and merge them; everything downstream updates immediately.</div>`;
+  const chipw = document.createElement('div'); chipw.className='chipwrap'; mcard.appendChild(chipw);
+  const sel = new Set();
+  labelFreq().forEach(d=>{
+    const c = document.createElement('span'); c.className='labchip';
+    c.textContent = `${d.label} · ${d.count}`;
+    c.addEventListener('click', ()=>{
+      sel.has(d.label)?sel.delete(d.label):sel.add(d.label);
+      c.classList.toggle('sel');
+      mbtn.disabled = sel.size<2;
+    });
+    chipw.appendChild(c);
+  });
+  const bar = document.createElement('div'); bar.className='mergebar'; mcard.appendChild(bar);
+  const mbtn = document.createElement('button'); mbtn.className='btn primary'; mbtn.disabled=true;
+  mbtn.textContent='Merge selected'; bar.appendChild(mbtn);
+  const rbtn = document.createElement('button'); rbtn.className='btn';
+  rbtn.textContent='Reset all merges'; bar.appendChild(rbtn);
+  mbtn.addEventListener('click', ()=>{
+    const labs=[...sel];
+    const freqs = labelFreq().filter(d=>sel.has(d.label));
+    const target = freqs.sort((a,b)=>b.count-a.count)[0].label;   // keep most frequent
+    for (const L of labs) if (L!==target){
+      // redirect both raw labels and previously merged ones
+      for (const k in mergeMap) if (mergeMap[k]===L) mergeMap[k]=target;
+      mergeMap[L]=target;
+    }
+    render();
+  });
+  rbtn.addEventListener('click', ()=>{mergeMap={}; render();});
+
+  // data table (accessibility / verification)
+  const det = document.createElement('details'); mcard.appendChild(det);
+  det.innerHTML = '<summary>Show table view</summary>';
+  const t = document.createElement('table'); t.className='dt';
+  t.innerHTML = '<tr><th>rank</th><th>label</th><th># students</th></tr>' +
+    labelFreq().map((d,i)=>`<tr><td>${i+1}</td><td>${d.label}</td><td>${d.count}</td></tr>`).join('');
+  det.appendChild(t);
+}
+
+function step2(v){
+  // 2B examples
+  const ex = DATA.examples;
+  const card = document.createElement('div'); card.className='card'; v.appendChild(card);
+  card.innerHTML = `<h2>Example analyses — most frequent objects</h2>
+    <div class="sub">Per drawing: contours colored by each property, its 8-bin profile below
+    (proportion of total contour length per level), and the proportion of cardinal
+    (horizontal + vertical) edges.</div>`;
+  ex.frequent.forEach(f=>{
+    const h = document.createElement('h3');
+    h.textContent = `“${f.label}” — provided by ${f.count} students`;
+    card.appendChild(h);
+    const g = document.createElement('div'); g.className='exgrid'; card.appendChild(g);
+    f.panels.forEach(p=>{
+      const im = new Image(); im.className='panelimg';
+      im.src='data:image/png;base64,'+p.panel; im.title = p.student+' · '+p.categories;
+      g.appendChild(im);
+    });
+  });
+  const card2 = document.createElement('div'); card2.className='card'; v.appendChild(card2);
+  card2.innerHTML = `<h2>Example analyses — rarest objects</h2>`;
+  ex.rare.forEach(f=>{
+    const h = document.createElement('h3');
+    h.textContent = `“${f.label}” — provided by ${f.count} student${f.count>1?'s':''}`;
+    card2.appendChild(h);
+    f.panels.forEach(p=>{
+      const im = new Image(); im.className='panelimg';
+      im.src='data:image/png;base64,'+p.panel; im.title = p.student+' · '+p.categories;
+      card2.appendChild(im);
+    });
+  });
+
+  // 2C: z-scored averages
+  const card3 = document.createElement('div'); card3.className='card'; v.appendChild(card3);
+  card3.innerHTML = `<h2>Class-wide visual measures (z-scored)</h2>
+    <div class="sub">Each drawing's average for a property, z-scored across the entire class
+    dataset. 0 = class average; the dashed line marks it.</div>`;
+  const fl = document.createElement('div'); fl.className='flex'; card3.appendChild(fl);
+  PROPS.forEach(([k,t])=>{
+    const d = document.createElement('div'); fl.appendChild(d);
+    zHist(d, k, t + ' z-score', null);
+  });
+}
+
+function step3(v){
+  const intro = document.createElement('div'); intro.className='card'; v.appendChild(intro);
+  intro.innerHTML = `<h2>Do ontological categories differ in their visual properties?</h2>
+    <div class="sub">The same z-scored measures from Step 2, now split by the categories you
+    assigned. If the distributions separate, the way we <i>name and classify</i> objects is
+    linked to how they <i>look</i>.</div>`;
+
+  for (const [gname, groups] of [['Man-made vs. natural', G_ORIGIN],
+                                 ['Living vs. non-living', G_ANIM]]){
+    const card = document.createElement('div'); card.className='card'; v.appendChild(card);
+    card.innerHTML = `<h2>${gname}</h2>
+      <div class="legend">${groups.map(g=>
+        `<span><span class="sw" style="background:${g.color}"></span>${g.name}
+         (n=${DATA.records.filter(g.filter).length})</span>`).join('')}</div>`;
+    const fl = document.createElement('div'); fl.className='flex'; card.appendChild(fl);
+    PROPS.forEach(([k,t])=>{
+      const d = document.createElement('div'); fl.appendChild(d);
+      zHist(d, k, t, groups);
+      groupMeans(d, k, '', groups);
+    });
+  }
+}
+
+if (EMBEDDED) boot(EMBEDDED);
+</script>
+</body>
+</html>
