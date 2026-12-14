@@ -94,3 +94,8 @@ Applied twice, deliberately:
 - The processing script skips drawings with no detectable contours and
   reports them, so one bad scan never blocks the class dataset.
 - Frequency in Step 1 counts **distinct students per label** (not drawings).
+
+## References
+
+- Walther, D. B., Farzanfar, D., Han, S., & Rezanejad, M. (2023). The mid-level vision toolbox for computing structural properties of real-world images. *Frontiers in Computer Science*. https://doi.org/10.3389/fcomp.2023.1140723
+- Brody, G., & Csibra, G. (2025). Discourse referents in infancy. *Psychological Review*. https://doi.org/10.1037/rev0000545
